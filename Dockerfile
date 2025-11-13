@@ -7,8 +7,7 @@ COPY src ./src
 
 RUN uv sync --frozen --no-dev
 
-ENV UV_PROJECT_ENVIRONMENT=.venv \\
-    PYTHONPATH=/app/src
+ENV UV_PROJECT_ENVIRONMENT=.venv PYTHONPATH=/app/src
 
 EXPOSE 8080
 
