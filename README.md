@@ -39,13 +39,23 @@ uv run facilitator
 `FACILITATOR_HOST` / `FACILITATOR_PORT` でリスンポートを変更できます。
 
 ## Slack アプリ設定メモ
-1. **Basic Information** で `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` を確認
-2. **Event Subscriptions**
-   - Request URL: `https://<your-domain>/slack/events`
-   - Subscribe to bot events: `message.channels`, `app_mention`
-3. **OAuth & Permissions**
-   - Scopes: `channels:history`, `chat:write`, `app_mentions:read`
-4. ワークスペースにインストール後、チャンネルへ `@facilitator` を招待
+### 前提
+- Socket Mode は **Off** にして HTTP の Event Subscriptions を利用する
+- Bot を動かすチャンネルに必ず招待する（`/invite @facilitator`）
+
+### Event Subscriptions 設定手順
+1. `uv run facilitator` もしくは Docker コンテナを起動した状態で、イベントを公開したい URL を決める  
+   - ローカルの場合: `ngrok http 8080` を実行し、表示された `https://xxxxx.ngrok-free.app` をメモ  
+   - 本番の場合: 反映済みサーバの HTTPS アドレスを用意
+2. Slack API ダッシュボードの **Event Subscriptions** を ON にすると Request URL 入力欄が出るので、`https://<公開URL>/slack/events` を入力  
+   - Verified が表示されるまで待つ。`Your URL didn't respond...` が出る場合は `.env` の `SLACK_SIGNING_SECRET` を再確認してアプリを再起動  
+   - ngrok の URL は再起動で変わるため、そのたびに Request URL を更新する
+3. 同じ画面で “Subscribe to bot events” に `message.channels` / `app_mention` を追加 → Save Changes
+4. **OAuth & Permissions** で `channels:history` / `chat:write` / `app_mentions:read` が含まれていることを確認し、Install App → ワークスペースに再インストール
+
+### Basic Information
+- `Signing Secret` は `.env` の `SLACK_SIGNING_SECRET` に貼り付ける
+- `Bot User OAuth Token` は `.env` の `SLACK_BOT_TOKEN` に設定する
 
 ## Bot のふるまい
 - **理解を促す質問/助言**: 質問語や不明シグナルを含む投稿を検知すると、成功条件やボトルネックを明確にする 3 つの問いかけを返信します。
@@ -70,6 +80,14 @@ docker run \
   facilitator
 ```
 `uv sync --frozen --no-dev` をイメージ内で実行しているため、本番と同じ依存バージョンで再現できます。
+
+## チームメンバー向け再現手順チェックリスト
+1. リポジトリを取得し、`uv sync` で `.venv` を作成（または `docker build` → `docker run` を実行）  
+2. `.env` を `.env.example` からコピーし、Bot Token / Signing Secret / 各種チューニング値を設定（共有環境では `.env` を秘密ストレージで配布）  
+3. Socket Mode を OFF にした Slack App を準備済みで、Request URL が各自の `https://<公開URL>/slack/events` に向いていることを確認  
+4. `uv run facilitator` or `docker run ... facilitator` を起動 → `/healthz` が 200 であることを確認  
+5. Slack 側でイベントが取得できたらチャンネルに Bot を招待し、テストメッセージで挙動を確認  
+6. 設定を更新した場合（ngrok URL 変更、シークレット再発行など）は README を参照して全員で同じ手順を踏む
 
 ## 次のステップ例
 1. Slack からの Slash Command (例: `/facilitator memo`) を追加してブリーフィングを保存
